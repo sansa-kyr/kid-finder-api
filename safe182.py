@@ -59,8 +59,15 @@ def safe182_status():
             "message": "경찰청 API 연결 성공"
         })
 
-    except (requests.RequestException, ValueError):
+    except (requests.RequestException, ValueError) as e:
+        print(
+            "SAFE182 ERROR:",
+            type(e).__name__,
+            flush=True
+        )
+
         return jsonify({
             "success": False,
-            "error": "경찰청 API 통신 오류"
+            "error": "경찰청 API 통신 오류",
+            "errorType": type(e).__name__
         }), 502
