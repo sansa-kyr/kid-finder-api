@@ -50,35 +50,38 @@ client = genai.Client(api_key=API_KEY)
 # ==========================================
 
 @app.before_request
-def check_access():
+def check_demo_password():
+    return None
 
-    if request.method == "OPTIONS":
-        return None
+#def check_access():
+#
+#    if request.method == "OPTIONS":
+#        return None
+#
+#    if not request.path.startswith("/api/"):
+#        return None
+#
+#    password = request.headers.get(
+#        "X-Demo-Password", ""
+#    )
+#
+#    if not hmac.compare_digest(
+#        password.encode("utf-8"),
+#        DEMO_PASSWORD.encode("utf-8")
+#    ):
+#        return jsonify({
+#            "success": False,
+#            "error": "시연용 비밀번호를 확인해 주세요."
+#        }), 401
 
-    if not request.path.startswith("/api/"):
-        return None
 
-    password = request.headers.get(
-        "X-Demo-Password", ""
-    )
+#@app.errorhandler(413)
+#def file_too_large(error):
 
-    if not hmac.compare_digest(
-        password.encode("utf-8"),
-        DEMO_PASSWORD.encode("utf-8")
-    ):
-        return jsonify({
-            "success": False,
-            "error": "시연용 비밀번호를 확인해 주세요."
-        }), 401
-
-
-@app.errorhandler(413)
-def file_too_large(error):
-
-    return jsonify({
-        "success": False,
-        "error": "요청 용량이 너무 큽니다."
-    }), 413
+#    return jsonify({
+#        "success": False,
+#        "error": "요청 용량이 너무 큽니다."
+#    }), 413
 
 
 # ==========================================
