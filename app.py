@@ -6,6 +6,7 @@ import re
 import time
 import hmac
 
+from safe182 import safe182
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -14,6 +15,7 @@ from google import genai
 load_dotenv()
 
 app = Flask(__name__)
+app.register_blueprint(safe182)
 app.json.ensure_ascii = False
 
 CORS(app, resources={
