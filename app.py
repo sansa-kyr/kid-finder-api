@@ -1,10 +1,10 @@
-
 import os
 import json
 import base64
 import re
 import time
-import hmac
+from collections import deque
+from threading import Lock
 
 from safe182 import safe182
 from flask import Flask, request, jsonify
@@ -34,54 +34,34 @@ app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-DEMO_PASSWORD = os.getenv("DEMO_PASSWORD")
 
 if not API_KEY:
     raise ValueError("Gemini API 키가 설정되지 않았습니다.")
 
-if not DEMO_PASSWORD:
-    raise ValueError("시연용 비밀번호가 설정되지 않았습니다.")
-
 client = genai.Client(api_key=API_KEY)
 
 
-# ==========================================
-# API 접근 제한
-# ==========================================
+# 시연용 전역 호출 제한 (프로세스별)
+_limits = {"ai": (20, deque()), "safe182": (10, deque())}
+_limit_lock = Lock()
 
 @app.before_request
-def check_demo_password():
-    return None
+def limit_requests():
+    if request.method == "OPTIONS" or not request.path.startswith("/api/") or request.path == "/api/verify":
+        return None
+    group = "safe182" if request.path.startswith("/api/safe182/") else "ai"
+    limit, events = _limits[group]
+    now = time.monotonic()
+    with _limit_lock:
+        while events and now - events[0] >= 60:
+            events.popleft()
+        if len(events) >= limit:
+            return jsonify(success=False, error="호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."), 429
+        events.append(now)
 
-#def check_access():
-#
-#    if request.method == "OPTIONS":
-#        return None
-#
-#    if not request.path.startswith("/api/"):
-#        return None
-#
-#    password = request.headers.get(
-#        "X-Demo-Password", ""
-#    )
-#
-#    if not hmac.compare_digest(
-#        password.encode("utf-8"),
-#        DEMO_PASSWORD.encode("utf-8")
-#    ):
-#        return jsonify({
-#            "success": False,
-#            "error": "시연용 비밀번호를 확인해 주세요."
-#        }), 401
-
-
-#@app.errorhandler(413)
-#def file_too_large(error):
-
-#    return jsonify({
-#        "success": False,
-#        "error": "요청 용량이 너무 큽니다."
-#    }), 413
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify(success=False, error="요청 용량이 너무 큽니다."), 413
 
 
 # ==========================================
@@ -217,7 +197,8 @@ def home():
         "status": "running",
         "model": MODEL,
         "api": "Interactions API",
-        "authentication": "required",
+        "authentication": "disabled",
+        "version": "safe182-no-auth-v1",
         "features": [
             "AI 채팅 상담",
             "AI 인상착의 분석",
@@ -236,7 +217,7 @@ def verify():
 
     return jsonify({
         "success": True,
-        "message": "인증되었습니다."
+        "message": "인증 없이 이용 가능합니다."
     })
 
 
