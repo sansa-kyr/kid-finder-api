@@ -65,6 +65,22 @@ def safe182_status():
         except ValueError:
             body = response.text.strip().lower()
 
+            from html import unescape
+            import re
+
+            title = re.search(
+                    r"<title[^>]*>(.*?)</title>",
+                    response.text,
+                    re.IGNORECASE | re.DOTALL
+                )
+
+            print(
+                    "SAFE182 PAGE TITLE:",
+                    unescape(title.group(1)).strip()[:150]
+                    if title else "제목 없음",
+                    flush=True
+                )
+
             if not body:
                 response_format = "empty"
             elif body.startswith("<"):
