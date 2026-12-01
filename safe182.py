@@ -24,7 +24,7 @@ def safe182_status():
     if not api_id or not api_key:
         return jsonify({
             "success": False,
-            "error": "경찰청 API 환경변수가 설정되지 않았습니다."
+            "error": "환경변수가 설정되지 않았습니다."
         }), 500
 
     payload = {
@@ -34,22 +34,64 @@ def safe182_status():
         "page": "1"
     }
 
+    headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json"
+    }
+
     try:
         response = requests.post(
             API_URL,
             data=payload,
+            headers=headers,
             timeout=30,
             allow_redirects=False
         )
 
-        response.raise_for_status()
-        result = response.json()
+        content_type = response.headers.get(
+            "Content-Type", ""
+        )
+
+        diagnostics = {
+            "upstreamStatus": response.status_code,
+            "contentType": content_type,
+            "responseLength": len(response.content),
+            "redirect": response.is_redirect
+        }
+
+        try:
+            result = response.json()
+
+        except ValueError:
+            body = response.text.strip().lower()
+
+            if not body:
+                response_format = "empty"
+            elif body.startswith("<"):
+                response_format = "HTML or XML"
+            else:
+                response_format = "plain text or invalid JSON"
+
+            return jsonify({
+                "success": False,
+                "error": "JSON이 아닌 응답을 받았습니다.",
+                "responseFormat": response_format,
+                **diagnostics
+            }), 502
+
+        if not isinstance(result, dict):
+            return jsonify({
+                "success": False,
+                "error": "예상하지 못한 응답 구조",
+                **diagnostics
+            }), 502
 
         if str(result.get("result")) != "00":
             return jsonify({
                 "success": False,
                 "error": "경찰청 API 요청 실패",
-                "resultCode": result.get("result")
+                "resultCode": result.get("result"),
+                **diagnostics
             }), 502
 
         return jsonify({
@@ -59,12 +101,7 @@ def safe182_status():
             "message": "경찰청 API 연결 성공"
         })
 
-    except (requests.RequestException, ValueError) as e:
-        print(
-            "SAFE182 ERROR:",
-            type(e).__name__,
-            flush=True
-        )
+    except requests.RequestException as e:
 
         return jsonify({
             "success": False,
