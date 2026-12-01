@@ -4,15 +4,17 @@ import requests
 
 from flask import Blueprint, jsonify
 from dotenv import load_dotenv
+from pathlib import Path
+from html import unescape
+import re
 
-load_dotenv()
+load_dotenv(
+    Path(__file__).resolve().parent / ".env"
+)
 
 safe182 = Blueprint("safe182", __name__)
 
-API_URL = (
-    "https://www.safe182.go.kr"
-    "/api/lcm/findChildList.do"
-)
+URL = "https://www.safe182.go.kr/api/lcm/findChildList.do"
 
 
 @safe182.route("/api/safe182/status", methods=["GET"])
@@ -24,98 +26,88 @@ def safe182_status():
     if not api_id or not api_key:
         return jsonify({
             "success": False,
-            "error": "환경변수가 설정되지 않았습니다."
+            "error": "환경변수를 확인하세요."
         }), 500
 
-    payload = {
+    data = {
         "esntlId": api_id,
         "authKey": api_key,
         "rowSize": "1",
         "page": "1"
     }
 
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Accept": "application/json"
-    }
-
     try:
+
+        # 로컬에서 성공한 요청 방식과 동일하게 적용
         response = requests.post(
-            API_URL,
-            data=payload,
-            headers=headers,
+            URL,
+            data=data,
             timeout=30,
             allow_redirects=False
         )
 
-        content_type = response.headers.get(
-            "Content-Type", ""
-        )
-
         diagnostics = {
             "upstreamStatus": response.status_code,
-            "contentType": content_type,
+            "contentType": response.headers.get(
+                "Content-Type", ""
+            ),
             "responseLength": len(response.content),
-            "redirect": response.is_redirect
+            "idLength": len(api_id),
+            "keyLength": len(api_key)
         }
 
         try:
             result = response.json()
 
         except ValueError:
-            body = response.text.strip().lower()
-
-            from html import unescape
-            import re
 
             title = re.search(
-                    r"<title[^>]*>(.*?)</title>",
-                    response.text,
-                    re.IGNORECASE | re.DOTALL
-                )
+                r"<title[^>]*>(.*?)</title>",
+                response.text,
+                re.IGNORECASE | re.DOTALL
+            )
 
-            print(
-                    "SAFE182 PAGE TITLE:",
-                    unescape(title.group(1)).strip()[:150]
-                    if title else "제목 없음",
-                    flush=True
-                )
+            page_title = (
+                unescape(title.group(1)).strip()[:150]
+                if title else "제목 없음"
+            )
 
-            if not body:
-                response_format = "empty"
-            elif body.startswith("<"):
-                response_format = "HTML or XML"
-            else:
-                response_format = "plain text or invalid JSON"
+            page_title = page_title.replace(
+                api_id, "[숨김]"
+            ).replace(api_key, "[숨김]")
 
             return jsonify({
                 "success": False,
-                "error": "JSON이 아닌 응답을 받았습니다.",
-                "responseFormat": response_format,
+                "error": "JSON 응답 수신 실패",
+                "pageTitle": page_title,
                 **diagnostics
             }), 502
 
         if not isinstance(result, dict):
             return jsonify({
                 "success": False,
-                "error": "예상하지 못한 응답 구조",
-                **diagnostics
+                "error": "잘못된 응답 구조"
             }), 502
 
-        if str(result.get("result")) != "00":
+        msg = str(result.get("msg", ""))
+        msg = msg.replace(api_id, "[숨김]")
+        msg = msg.replace(api_key, "[숨김]")
+
+        if str(result.get("result")) == "00":
+
             return jsonify({
-                "success": False,
-                "error": "경찰청 API 요청 실패",
-                "resultCode": result.get("result"),
-                **diagnostics
-            }), 502
+                "success": True,
+                "source": "경찰청 안전Dream",
+                "totalCount": result.get("totalCount"),
+                "message": "경찰청 API 연결 성공"
+            })
 
         return jsonify({
-            "success": True,
-            "source": "경찰청 안전Dream",
-            "totalCount": result.get("totalCount"),
-            "message": "경찰청 API 연결 성공"
-        })
+            "success": False,
+            "resultCode": result.get("result"),
+            "message": msg,
+            **diagnostics
+        }), 502
 
     except requests.RequestException as e:
 
