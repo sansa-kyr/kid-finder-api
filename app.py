@@ -7,6 +7,7 @@ from collections import deque
 from threading import Lock
 
 from safe182 import safe182
+from sgis import sgis
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -16,6 +17,7 @@ load_dotenv()
 
 app = Flask(__name__)
 app.register_blueprint(safe182)
+app.register_blueprint(sgis)
 app.json.ensure_ascii = False
 
 CORS(app, resources={
@@ -41,27 +43,59 @@ if not API_KEY:
 client = genai.Client(api_key=API_KEY)
 
 
-# 시연용 전역 호출 제한 (프로세스별)
-_limits = {"ai": (20, deque()), "safe182": (10, deque())}
+# 시연용 전역 호출 제한
+_limits = {
+    "ai": (20, deque()),
+    "safe182": (10, deque()),
+    "sgis": (20, deque())
+}
+
 _limit_lock = Lock()
+
 
 @app.before_request
 def limit_requests():
-    if request.method == "OPTIONS" or not request.path.startswith("/api/") or request.path == "/api/verify":
+
+    if (
+        request.method == "OPTIONS"
+        or not request.path.startswith("/api/")
+        or request.path == "/api/verify"
+    ):
         return None
-    group = "safe182" if request.path.startswith("/api/safe182/") else "ai"
+
+    if request.path.startswith("/api/safe182/"):
+        group = "safe182"
+
+    elif request.path.startswith("/api/sgis/"):
+        group = "sgis"
+
+    else:
+        group = "ai"
+
     limit, events = _limits[group]
     now = time.monotonic()
+
     with _limit_lock:
+
         while events and now - events[0] >= 60:
             events.popleft()
+
         if len(events) >= limit:
-            return jsonify(success=False, error="호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."), 429
+            return jsonify(
+                success=False,
+                error="호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."
+            ), 429
+
         events.append(now)
+
 
 @app.errorhandler(413)
 def file_too_large(error):
-    return jsonify(success=False, error="요청 용량이 너무 큽니다."), 413
+
+    return jsonify(
+        success=False,
+        error="요청 용량이 너무 큽니다."
+    ), 413
 
 
 # ==========================================
@@ -193,17 +227,19 @@ def error_response(message, error):
 def home():
 
     return jsonify({
-        "service": "Kid Finder AI",
+        "service": "Kid Finder",
         "status": "running",
         "model": MODEL,
         "api": "Interactions API",
         "authentication": "disabled",
-        "version": "safe182-no-auth-v1",
+        "version": "safe182-sgis-v1",
         "features": [
             "AI 채팅 상담",
             "AI 인상착의 분석",
             "AI 목격 제보 분석",
-            "AI 전단지 문구 생성"
+            "AI 전단지 문구 생성",
+            "경찰청 실종 정보 조회",
+            "SGIS 행정구역 경계 조회"
         ]
     })
 
