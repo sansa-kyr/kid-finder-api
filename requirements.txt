@@ -4,3 +4,4 @@ google-genai
 python-dotenv
 gunicorn
 requests
+pyproj>=3.6,<4
