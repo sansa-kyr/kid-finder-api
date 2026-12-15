@@ -21,7 +21,7 @@ CACHE = {}
 CACHE_LOCK = Lock()
 CACHE_TTL = 60
 MAX_CACHE = 32
-ROW_SIZE = 12
+ROW_SIZE = 8
 
 
 def get_credentials():
