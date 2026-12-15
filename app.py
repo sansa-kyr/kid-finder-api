@@ -3,6 +3,7 @@ import json
 import base64
 import re
 import time
+from amber import amber
 from collections import deque
 from threading import Lock
 
@@ -20,6 +21,7 @@ app = Flask(__name__)
 app.register_blueprint(safe182)
 app.register_blueprint(sgis)
 app.register_blueprint(juso)
+app.register_blueprint(amber)
 app.json.ensure_ascii = False
 
 CORS(app, resources={
