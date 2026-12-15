@@ -1,7 +1,9 @@
 
 import os
+import re
 import time
 import requests
+import xml.etree.ElementTree as ET
 
 from datetime import datetime, timedelta, timezone
 from threading import Lock
@@ -12,10 +14,69 @@ amber = Blueprint("amber", __name__)
 API_URL = "https://www.safe182.go.kr/api/lcm/amberList.do"
 
 KST = timezone(timedelta(hours=9))
-
 CACHE_TTL = 600
+
 cache = {}
 cache_lock = Lock()
+
+
+def parse_response(response):
+    try:
+        return response.json()
+    except ValueError:
+        pass
+
+    try:
+        root = ET.fromstring(response.content)
+
+        if root.tag.lower() not in ("html", "xhtml"):
+            result = root.findtext(".//result")
+            total = root.findtext(".//totalCount")
+
+            if result is not None:
+                items = []
+
+                for item in root.findall(".//list"):
+                    if item.find("nm") is not None:
+                        items.append({
+                            child.tag: child.text
+                            for child in item
+                        })
+
+                if not items:
+                    for item in root.findall(".//item"):
+                        items.append({
+                            child.tag: child.text
+                            for child in item
+                        })
+
+                return {
+                    "result": result,
+                    "totalCount": total or len(items),
+                    "list": items
+                }
+
+    except ET.ParseError:
+        pass
+
+    title_match = re.search(
+        r"<title[^>]*>(.*?)</title>",
+        response.text,
+        re.IGNORECASE | re.DOTALL
+    )
+
+    title = (
+        title_match.group(1).strip()
+        if title_match else "확인 불가"
+    )
+
+    raise RuntimeError(
+        "HTML 응답 수신 / "
+        f"페이지 제목: {title[:100]} / "
+        f"HTTP: {response.status_code} / "
+        f"리다이렉트 횟수: {len(response.history)} / "
+        f"응답 크기: {len(response.content)}"
+    )
 
 
 def fetch_amber():
@@ -39,52 +100,40 @@ def fetch_amber():
         payload = {
             "esntlId": user_id,
             "authKey": auth_key,
-            "rowSize": 20,
-            "page": 1,
             "occrde": date,
-            "writngTrgetDscds[]": ["010"],
-            "xmlUseYN": "N"
+            "rowSize": 20,
+            "page": 1
+        }
+
+        headers = {
+            "Accept": "application/json, application/xml",
+            "Content-Type": "application/x-www-form-urlencoded"
         }
 
         response = requests.post(
             API_URL,
             data=payload,
+            headers=headers,
             timeout=20
         )
 
         response.raise_for_status()
 
-        try:
-            raw = response.json()
-        except ValueError:
-            raise RuntimeError(
-                "JSON 응답 변환 실패 / Content-Type: "
-                + response.headers.get(
-                    "Content-Type", "unknown"
-                )
-            )
+        raw = parse_response(response)
 
         if not isinstance(raw, dict):
-            raise RuntimeError("잘못된 API 응답 구조")
+            raise RuntimeError("API 응답 구조 오류")
 
-        result_code = raw.get(
-            "result",
-            raw.get("resultCode")
-        )
+        code = raw.get("result", raw.get("resultCode"))
 
-        if str(result_code) != "00":
+        if str(code) != "00":
             raise RuntimeError(
-                f"경찰청 오류 코드: {result_code}"
+                f"경찰청 오류 코드: {code}"
             )
-
-        raw_items = raw.get("list") or []
-
-        if not isinstance(raw_items, list):
-            raise RuntimeError("실종경보 목록 형식 오류")
 
         items = []
 
-        for item in raw_items:
+        for item in raw.get("list") or []:
             if not isinstance(item, dict):
                 continue
 
@@ -101,17 +150,15 @@ def fetch_amber():
             })
 
         try:
-            total_count = int(
-                raw.get("totalCount", len(items))
-            )
+            total = int(raw.get("totalCount", len(items)))
         except (ValueError, TypeError):
-            total_count = len(items)
+            total = len(items)
 
         data = {
             "success": True,
             "source": "경찰청",
             "date": datetime.now(KST).strftime("%Y-%m-%d"),
-            "totalCount": total_count,
+            "totalCount": total,
             "list": items
         }
 
@@ -125,30 +172,27 @@ def fetch_amber():
 
 
 def error_response(error):
-    result = {
+    data = {
         "success": False,
         "message": "실종경보 API 연결 실패"
     }
 
-    if isinstance(error, requests.exceptions.Timeout):
-        result["error"] = "API 응답 시간 초과"
+    if isinstance(error, RuntimeError):
+        data["error"] = str(error)
+
+    elif isinstance(error, requests.exceptions.Timeout):
+        data["error"] = "응답 시간 초과"
 
     elif isinstance(error, requests.exceptions.HTTPError):
-        result["error"] = "HTTP 응답 오류"
+        data["error"] = "HTTP 오류"
 
         if error.response is not None:
-            result["httpStatus"] = error.response.status_code
-
-    elif isinstance(error, requests.exceptions.ConnectionError):
-        result["error"] = "경찰청 서버 연결 실패"
-
-    elif isinstance(error, RuntimeError):
-        result["error"] = str(error)
+            data["httpStatus"] = error.response.status_code
 
     else:
-        result["errorType"] = type(error).__name__
+        data["errorType"] = type(error).__name__
 
-    return jsonify(result), 502
+    return jsonify(data), 502
 
 
 @amber.route("/api/amber/status", methods=["GET"])
