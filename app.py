@@ -3,6 +3,7 @@ import json
 import base64
 import re
 import time
+from facilities import facilities
 from push_api import push_api
 from safety import safety
 from amber import amber
@@ -26,6 +27,7 @@ app.register_blueprint(juso)
 app.register_blueprint(amber)
 app.register_blueprint(safety)
 app.register_blueprint(push_api)
+app.register_blueprint(facilities)
 app.json.ensure_ascii = False
 
 CORS(app, resources={
