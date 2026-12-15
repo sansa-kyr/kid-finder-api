@@ -8,6 +8,7 @@ from threading import Lock
 
 from safe182 import safe182
 from sgis import sgis
+from juso import juso
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -18,6 +19,7 @@ load_dotenv()
 app = Flask(__name__)
 app.register_blueprint(safe182)
 app.register_blueprint(sgis)
+app.register_blueprint(juso)
 app.json.ensure_ascii = False
 
 CORS(app, resources={
