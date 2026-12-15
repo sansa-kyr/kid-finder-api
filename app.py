@@ -3,6 +3,7 @@ import json
 import base64
 import re
 import time
+from safety import safety
 from amber import amber
 from collections import deque
 from threading import Lock
@@ -22,6 +23,7 @@ app.register_blueprint(safe182)
 app.register_blueprint(sgis)
 app.register_blueprint(juso)
 app.register_blueprint(amber)
+app.register_blueprint(safety)
 app.json.ensure_ascii = False
 
 CORS(app, resources={
