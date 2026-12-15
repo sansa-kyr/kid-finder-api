@@ -5,3 +5,5 @@ python-dotenv
 gunicorn
 requests
 pyproj>=3.6,<4
+
+pywebpush>=2,<3
