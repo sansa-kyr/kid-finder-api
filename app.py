@@ -53,7 +53,6 @@ if not API_KEY:
 client = genai.Client(api_key=API_KEY)
 
 
-# 시연용 전역 호출 제한
 _limits = {
     "ai": (20, deque()),
     "safe182": (10, deque()),
@@ -108,9 +107,6 @@ def file_too_large(error):
     ), 413
 
 
-# ==========================================
-# Gemini 공통 호출 함수
-# ==========================================
 
 def ask_gemini(prompt, image_bytes=None, mime_type=None):
 
@@ -172,9 +168,6 @@ def ask_gemini(prompt, image_bytes=None, mime_type=None):
                 raise
 
 
-# ==========================================
-# 공통 응답 처리
-# ==========================================
 
 def parse_json(text):
 
@@ -229,9 +222,6 @@ def error_response(message, error):
     }), 500
 
 
-# ==========================================
-# 서버 상태 확인
-# ==========================================
 
 @app.route("/", methods=["GET"])
 def home():
@@ -254,9 +244,6 @@ def home():
     })
 
 
-# ==========================================
-# 시연용 인증 확인
-# ==========================================
 
 @app.route("/api/verify", methods=["POST"])
 def verify():
@@ -267,9 +254,6 @@ def verify():
     })
 
 
-# ==========================================
-# 1. AI 채팅 상담
-# ==========================================
 
 @app.route("/api/chat", methods=["POST"])
 def chat():
@@ -365,9 +349,6 @@ AI 상담 안내 도우미입니다.
         )
 
 
-# ==========================================
-# 2. AI 인상착의 이미지 분석
-# ==========================================
 
 @app.route("/api/analyze-image", methods=["POST"])
 def analyze_image():
@@ -455,9 +436,6 @@ def analyze_image():
         )
 
 
-# ==========================================
-# 3. AI 목격 제보 분석
-# ==========================================
 
 @app.route("/api/analyze-report", methods=["POST"])
 def analyze_report():
@@ -522,9 +500,6 @@ def analyze_report():
         )
 
 
-# ==========================================
-# 4. AI 전단지 문구 생성
-# ==========================================
 
 @app.route("/api/generate-flyer", methods=["POST"])
 def generate_flyer():
@@ -595,9 +570,6 @@ def generate_flyer():
         )
 
 
-# ==========================================
-# 서버 실행
-# ==========================================
 
 if __name__ == "__main__":
 
