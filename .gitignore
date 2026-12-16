@@ -5,3 +5,6 @@ __pycache__/
 test_gemini.py
 test_image.py
 test.jpeg
+.env.*
+!.env.example
+dist/

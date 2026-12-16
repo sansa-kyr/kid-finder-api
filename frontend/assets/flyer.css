@@ -1,0 +1,73 @@
+.flyer-card{grid-column:1/-1}
+.flyer-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.flyer-form{padding:clamp(16px,4vw,28px);border:1px solid var(--line);border-radius:0;background:white}
+.flyer-form h2,#flyer-sheet h2{margin:0}
+.flyer-form label{display:grid;gap:4px;margin:9px 0;font-weight:650}
+.flyer-form input,.flyer-form textarea{width:100%;min-width:0;border:1px solid #a49c88;border-radius:0;padding:8px;background:#fff;color:inherit;font:inherit}
+.flyer-form button{border:0;cursor:pointer;font:inherit;font-weight:750;margin-top:10px}
+.flyer-form button:disabled{opacity:.55;cursor:default}
+#flyer-file-status:empty{display:none}
+.flyer-preview{min-width:0;container-type:inline-size}
+.flyer-preview-label{margin:0 0 8px;color:var(--muted);font-size:.9rem}
+#flyer-sheet{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;gap:.65em;aspect-ratio:210/297;border:1px solid #aaa;background:#fff;color:#171717;font-size:clamp(9px,2.55cqw,16px);line-height:1.28;overflow-wrap:anywhere}
+#flyer-sheet h2{padding:.36em .3em;background:#b91c1c;color:#fff3a3;text-align:center;font-size:2.8em;font-weight:900;letter-spacing:-.045em}
+.flyer-photo{display:grid;place-items:center;position:relative;min-height:0;margin:0 .8em;background:#fff8dc;text-align:center}
+
+#flyer-sheet dl{margin:0}
+.flyer-identity{display:grid;grid-template-columns:2fr 1fr;gap:.5em;padding:.5em .8em;background:#facc15;font-size:1.12em}
+#flyer-sheet dl div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55em}
+#flyer-sheet dt{font-weight:800}
+#flyer-sheet dd{margin:0;word-break:normal}
+.flyer-facts{display:grid;gap:.32em;padding:0 .8em}
+.flyer-facts div{padding:.32em .45em;background:#fff7cf;border-left:.24em solid #eab308}
+.flyer-facts dt{max-width:10em}
+.flyer-contact{display:flex;justify-content:center;align-items:center;gap:.55em;margin:0;padding:.28em;background:#1f2937;color:#fff;font-size:1.3em;font-weight:750}
+.flyer-contact strong{color:#fde047;font-size:1.9em;line-height:1}
+@media(max-width:700px){.flyer-layout{grid-template-columns:1fr}}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+  html,body{margin:0;background:#fff}
+  body>header,body>footer,.skip,.wrap>.back,.wrap>h1,.flyer-form,.flyer-preview-label{display:none!important}
+  .wrap{width:auto;padding:0;min-height:0}
+  .flyer-layout{display:block}
+  #flyer-sheet{width:100%;height:276mm;aspect-ratio:auto;font-size:13pt;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+.flyer-upload{position:relative;border:2px dashed #b9a36b;border-radius:0;background:#fffbeb;text-align:center}
+.flyer-upload:hover,.flyer-upload:focus-within,.flyer-upload.is-dragging{border-color:#805800;background:#fff1af}
+.flyer-upload input{position:absolute;width:1px;height:1px;opacity:0;padding:0}
+.flyer-form .flyer-upload label{justify-items:center;gap:3px;margin:0;padding:14px 8px;cursor:pointer}
+.flyer-upload label span{font-size:.8rem;color:var(--muted)}
+.flyer-form #flyer-clear{font-size:.88rem;margin:8px 0 0}
+#flyer-clear[hidden],.flyer-images[hidden],#flyer-placeholder[hidden]{display:none}
+.flyer-images{position:absolute;inset:0;display:grid;gap:.35em;grid-template: minmax(0,1fr) / minmax(0,1fr);overflow:hidden}
+.flyer-images[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.flyer-images[data-count="3"],.flyer-images[data-count="4"]{grid-template:repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr))}
+.flyer-images[data-count="3"] img:first-child{grid-column:1/-1}
+.flyer-images img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+
+.flyer-form .flyer-date-field label{margin-bottom:4px}
+.flyer-date-row{position:relative}
+.flyer-date-row input{min-height:48px}
+.flyer-date-field.is-enhanced #flyer-date{padding-inline-end:48px}
+.flyer-date-field.is-enhanced #flyer-date::-webkit-calendar-picker-indicator{display:none}
+.flyer-form #flyer-date-open{position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:38px;padding:0;margin:0;border-radius:0;background:transparent;color:#222a35}
+.flyer-form #flyer-date-open:hover{background:#fff1af}
+.flyer-form #flyer-date-open[hidden]{display:none}
+#flyer-calendar{box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);padding:clamp(12px,4vw,22px);border:1px solid #d6c8a4;border-radius:0;background:#fffdf6;color:#232933;box-shadow:0 16px 52px #222a353d}
+#flyer-calendar::backdrop{background:#222a3560}
+.calendar-heading,.calendar-navigation{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:14px}
+#flyer-calendar h2{font-size:1.25rem;line-height:1.3}
+#flyer-calendar button{margin:0;padding:0;min-height:42px;border-radius:0;background:#fff1af;color:inherit}
+#flyer-calendar button:hover{background:#fde68a}
+#flyer-calendar button:disabled{opacity:.45;cursor:default}
+.calendar-heading button,.calendar-navigation button{width:42px;flex:none;font-size:1.45rem;line-height:1}
+#flyer-calendar input,#flyer-calendar select{width:100%;min-width:0;height:42px;padding:4px 6px;border:1px solid #a49c88;border-radius:0;background:white;color:inherit;font:inherit;font-weight:700}
+.calendar-week,#calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,6px);text-align:center}
+.calendar-week{padding:7px 0;margin:0 0 5px;border-bottom:1px solid #e8dcc0;color:#444d59;font-size:.92rem;font-weight:750}
+.calendar-week span:first-child{color:#a32828}
+.calendar-week span:last-child{color:#244985}
+#calendar-days button{background:white;border:1px solid #ebe2ca;font-size:1rem;font-weight:650}
+#calendar-days button:hover{background:#fff1af}
+#calendar-days button[aria-current="date"]{border:2px solid #946c00}
+#calendar-days button[aria-pressed="true"]{background:#facc15;border-color:#946c00;font-weight:850}
+@media print{#flyer-calendar{display:none!important}}
